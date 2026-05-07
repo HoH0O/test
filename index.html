@@ -46,6 +46,16 @@
     100% { opacity: 1; }
   }
 
+  /* 꽃가루 캔버스 */
+  #confetti {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
   .stage {
     position: relative;
     width: 360px;
@@ -392,6 +402,8 @@
 </head>
 <body>
 
+  <canvas id="confetti"></canvas>
+
   <div class="stage">
 
     <div class="guide" id="guide">
@@ -443,6 +455,103 @@
   </div>
 
 <script>
+// =====================================================================
+// 꽃가루(컨페티) 시스템 - 캔버스 기반
+// =====================================================================
+(() => {
+  const canvas = document.getElementById('confetti');
+  const ctx = canvas.getContext('2d');
+  let cw, ch;
+
+  function resize() {
+    cw = canvas.width  = window.innerWidth;
+    ch = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // 파스텔 + 비비드 컬러 팔레트
+  const COLORS = ['#ff6b9d', '#ffd93d', '#6bcfff', '#a78bfa', '#ff8a5c', '#7cee9d', '#ffa3d1', '#ffffff'];
+  const particles = [];
+
+  function makeParticle(x, y, burst = false) {
+    return {
+      x: x ?? Math.random() * cw,
+      y: y ?? -20,
+      w: 6 + Math.random() * 8,
+      h: 8 + Math.random() * 10,
+      vx: burst ? (Math.random() - 0.5) * 12 : (Math.random() - 0.5) * 1.2,
+      vy: burst ? -Math.random() * 12 - 4 : 1 + Math.random() * 1.6,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.25,
+      color: COLORS[(Math.random() * COLORS.length) | 0],
+      shape: Math.random() < 0.55 ? 'rect' : 'circle',
+      gravity: burst ? 0.28 : 0.015,
+      sway: Math.random() * Math.PI * 2,
+      swaySpeed: 0.02 + Math.random() * 0.02
+    };
+  }
+
+  // 초기 화면을 채우기 위한 분산 배치
+  for (let i = 0; i < 50; i++) {
+    particles.push(makeParticle(Math.random() * cw, Math.random() * ch));
+  }
+
+  let spawnAcc = 0;
+
+  function tick() {
+    ctx.clearRect(0, 0, cw, ch);
+
+    // 잔잔하게 계속 떨어지도록 스폰
+    spawnAcc += 0.35;
+    while (spawnAcc >= 1) {
+      particles.push(makeParticle());
+      spawnAcc -= 1;
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.vy += p.gravity;
+      p.sway += p.swaySpeed;
+      p.x += p.vx + Math.sin(p.sway) * 0.6;
+      p.y += p.vy;
+      p.rot += p.vrot;
+      p.vx *= 0.995;
+
+      // 화면 밖으로 나가면 제거
+      if (p.y > ch + 30 || p.x < -40 || p.x > cw + 40) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.shape === 'rect') {
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    requestAnimationFrame(tick);
+  }
+  tick();
+
+  // 외부에서 호출할 수 있는 폭죽 함수
+  window.confettiBurst = function (cx, cy, count = 160) {
+    cx = cx ?? cw / 2;
+    cy = cy ?? ch / 2;
+    for (let i = 0; i < count; i++) {
+      particles.push(makeParticle(cx, cy, true));
+    }
+  };
+})();
+
 (() => {
   // =====================================================================
   // 핵심 설정값 (필요 시 수치를 직접 조정하세요)
@@ -597,6 +706,13 @@
     // 완료 메시지 표시 (불이 꺼지는 시간 이후)
     setTimeout(() => {
       doneMsg.classList.add('show');
+      // 🎉 축하 폭죽
+      if (window.confettiBurst) {
+        window.confettiBurst(window.innerWidth / 2, window.innerHeight * 0.55, 200);
+        // 좌우에서 한 번 더
+        setTimeout(() => window.confettiBurst(window.innerWidth * 0.2, window.innerHeight * 0.5, 80), 200);
+        setTimeout(() => window.confettiBurst(window.innerWidth * 0.8, window.innerHeight * 0.5, 80), 400);
+      }
     }, 1400);
 
     // 마이크 정리
