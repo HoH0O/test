@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>원격 촛불 끄기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Helvetica Neue', 'Apple SD Gothic Neo', sans-serif;
+  }
+
+  body {
+    background: linear-gradient(180deg, #1a1340 0%, #2b1b5c 50%, #4a2a7a 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #fff;
+    position: relative;
+  }
+
+  /* 반짝이는 별 배경 */
+  body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,0.8), transparent),
+      radial-gradient(1px 1px at 60% 70%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1.5px 1.5px at 80% 20%, rgba(255,255,255,0.6), transparent),
+      radial-gradient(1px 1px at 35% 80%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(2px 2px at 90% 50%, rgba(255,255,255,0.5), transparent),
+      radial-gradient(1px 1px at 10% 60%, rgba(255,255,255,0.7), transparent),
+      radial-gradient(1.5px 1.5px at 50% 15%, rgba(255,255,255,0.6), transparent);
+    background-size: 100% 100%;
+    pointer-events: none;
+    animation: twinkle 4s ease-in-out infinite alternate;
+  }
+
+  @keyframes twinkle {
+    0%   { opacity: 0.5; }
+    100% { opacity: 1; }
+  }
+
+  .stage {
+    position: relative;
+    width: 360px;
+    height: 520px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    z-index: 1;
+  }
+
+  /* ===== 케이크 ===== */
+  .cake {
+    position: relative;
+    width: 280px;
+    height: 220px;
+    margin-bottom: 80px;
+  }
+
+  /* 케이크 접시 */
+  .plate {
+    position: absolute;
+    bottom: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 320px;
+    height: 24px;
+    background: linear-gradient(180deg, #e8e8f0 0%, #b8b8c8 100%);
+    border-radius: 50%;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+  }
+
+  /* 케이크 본체 (아래층) */
+  .cake-base {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 280px;
+    height: 130px;
+    background: linear-gradient(180deg, #f7c8d8 0%, #e89bb4 100%);
+    border-radius: 12px 12px 8px 8px;
+    box-shadow: inset 0 -10px 0 rgba(0,0,0,0.08);
+  }
+
+  /* 크림 흘러내림 */
+  .frosting {
+    position: absolute;
+    top: -8px;
+    left: 0;
+    right: 0;
+    height: 30px;
+    background: #fff8fa;
+    border-radius: 50% 50% 0 0 / 60% 60% 0 0;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.08);
+  }
+  .frosting::before,
+  .frosting::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    width: 30px;
+    height: 22px;
+    background: #fff8fa;
+    border-radius: 0 0 50% 50%;
+  }
+  .frosting::before { left: 30px; }
+  .frosting::after  { right: 30px; }
+
+  .drip {
+    position: absolute;
+    bottom: -16px;
+    width: 24px;
+    height: 28px;
+    background: #fff8fa;
+    border-radius: 0 0 50% 50%;
+  }
+  .drip.d1 { left: 90px; }
+  .drip.d2 { left: 160px; height: 20px; bottom: -12px; }
+  .drip.d3 { left: 220px; height: 26px; }
+
+  /* 케이크 위층 */
+  .cake-top {
+    position: absolute;
+    bottom: 130px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 80px;
+    background: linear-gradient(180deg, #fde0e8 0%, #f5b9cc 100%);
+    border-radius: 10px 10px 6px 6px;
+  }
+  .cake-top .frosting {
+    top: -6px;
+    height: 22px;
+  }
+  .cake-top .frosting::before,
+  .cake-top .frosting::after {
+    width: 22px;
+    height: 16px;
+    bottom: -8px;
+  }
+  .cake-top .frosting::before { left: 24px; }
+  .cake-top .frosting::after  { right: 24px; }
+
+  /* 체리 데코 */
+  .cherry {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: radial-gradient(circle at 35% 35%, #ff8aa6, #d62a4d);
+    border-radius: 50%;
+    bottom: 18px;
+    box-shadow: 0 2px 3px rgba(0,0,0,0.2);
+  }
+  .cherry.c1 { left: 30px; }
+  .cherry.c2 { left: 90px; bottom: 10px; }
+  .cherry.c3 { right: 30px; }
+
+  /* ===== 촛불 ===== */
+  .candle {
+    position: absolute;
+    bottom: 210px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 70px;
+    z-index: 5;
+  }
+
+  .candle-body {
+    position: absolute;
+    bottom: 0;
+    width: 22px;
+    height: 70px;
+    background: repeating-linear-gradient(
+      180deg,
+      #f5d7e6 0px,
+      #f5d7e6 6px,
+      #e7b8cf 6px,
+      #e7b8cf 12px
+    );
+    border-radius: 4px 4px 2px 2px;
+    box-shadow: inset -3px 0 4px rgba(0,0,0,0.15);
+  }
+
+  /* 심지 */
+  .wick {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 70px;
+    width: 2px;
+    height: 8px;
+    background: #2a2a2a;
+    border-radius: 1px;
+  }
+
+  /* 불꽃 (외부 + 내부) */
+  .flame {
+    position: absolute;
+    left: 50%;
+    bottom: 76px;
+    transform: translateX(-50%);
+    width: 22px;
+    height: 38px;
+    transform-origin: 50% 100%;
+    animation: flicker 0.18s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 12px rgba(255, 170, 60, 0.85))
+            drop-shadow(0 0 24px rgba(255, 120, 30, 0.55));
+    transition: opacity 1.6s ease-out, transform 1.6s ease-out;
+  }
+
+  .flame-outer {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 80%, #ffe27a 0%, #ffae3d 40%, #ff6a1f 70%, rgba(255,80,20,0) 100%);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    transform: translateY(0);
+  }
+
+  .flame-inner {
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 22px;
+    background: radial-gradient(ellipse at 50% 90%, #fff8c4 0%, #ffe27a 60%, rgba(255,226,122,0) 100%);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  }
+
+  /* 불꽃 깜빡임 */
+  @keyframes flicker {
+    0%   { transform: translateX(-50%) scale(1, 1) rotate(-1deg); }
+    50%  { transform: translateX(-50%) scale(1.05, 0.95) rotate(1deg); }
+    100% { transform: translateX(-50%) scale(0.96, 1.05) rotate(-2deg); }
+  }
+
+  /* 흔들리는 상태 (임계값 직전) */
+  .candle.shaking .flame {
+    animation: shake 0.08s ease-in-out infinite alternate;
+  }
+
+  @keyframes shake {
+    0%   { transform: translateX(-50%) scale(1.1, 0.9) rotate(-12deg); }
+    50%  { transform: translateX(-50%) scale(0.85, 1.15) rotate(10deg) translateX(-2px); }
+    100% { transform: translateX(-50%) scale(1.15, 0.85) rotate(-14deg) translateX(2px); }
+  }
+
+  /* 꺼진 상태 */
+  .candle.blown .flame {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.2, 0.1);
+    animation: none;
+  }
+
+  /* ===== 연기 ===== */
+  .smoke {
+    position: absolute;
+    left: 50%;
+    bottom: 78px;
+    transform: translateX(-50%);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(220, 220, 230, 0.0);
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .candle.blown .smoke {
+    animation: rise 2.2s ease-out forwards;
+  }
+  .candle.blown .smoke.s2 { animation-delay: 0.4s; }
+  .candle.blown .smoke.s3 { animation-delay: 0.9s; }
+
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      transform: translateX(-50%) translateY(0) scale(0.6);
+      background: rgba(220, 220, 230, 0.0);
+    }
+    20% {
+      opacity: 0.7;
+      background: rgba(220, 220, 230, 0.55);
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(calc(-50% - 14px)) translateY(-90px) scale(2.4);
+      background: rgba(220, 220, 230, 0);
+    }
+  }
+
+  /* ===== 안내 문구 ===== */
+  .guide {
+    position: absolute;
+    top: 48px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 18px;
+    letter-spacing: 0.02em;
+    color: #ffe9d6;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    transition: opacity 0.6s ease;
+    padding: 0 16px;
+  }
+
+  .guide .sub {
+    display: block;
+    margin-top: 6px;
+    font-size: 13px;
+    opacity: 0.75;
+  }
+
+  /* 볼륨 미터 (시각 피드백) */
+  .meter {
+    position: absolute;
+    top: 110px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 220px;
+    height: 6px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffe27a, #ff6a1f);
+    border-radius: 3px;
+    transition: width 0.06s linear;
+  }
+
+  /* 완료 메시지 */
+  .done {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0.9);
+    font-size: 32px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 4px 24px rgba(255, 200, 100, 0.7);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.2s ease, transform 1.2s ease;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  .done.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  /* 시작 버튼 */
+  .start-btn {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    padding: 14px 28px;
+    background: rgba(255,255,255,0.92);
+    color: #5a2a7a;
+    border: none;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    z-index: 20;
+  }
+  .start-btn:hover {
+    transform: translate(-50%, -50%) scale(1.04);
+    box-shadow: 0 10px 36px rgba(0,0,0,0.4);
+  }
+  .start-btn.hidden {
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+  <div class="stage">
+
+    <div class="guide" id="guide">
+      마이크 접근 권한을 허용한 후<br/>시작 버튼을 눌러주세요.
+      <span class="sub" id="guideSub">🎂 원격 촛불 끄기 🎂</span>
+    </div>
+
+    <div class="meter" id="meter" style="display:none;">
+      <div class="meter-fill" id="meterFill"></div>
+    </div>
+
+    <button class="start-btn" id="startBtn">시작하기 🎤</button>
+
+    <div class="cake">
+      <!-- 촛불 -->
+      <div class="candle" id="candle">
+        <div class="candle-body"></div>
+        <div class="wick"></div>
+        <div class="flame">
+          <div class="flame-outer"></div>
+          <div class="flame-inner"></div>
+        </div>
+        <div class="smoke s1"></div>
+        <div class="smoke s2"></div>
+        <div class="smoke s3"></div>
+      </div>
+
+      <!-- 케이크 윗단 -->
+      <div class="cake-top">
+        <div class="frosting"></div>
+      </div>
+
+      <!-- 케이크 아랫단 -->
+      <div class="cake-base">
+        <div class="frosting"></div>
+        <div class="drip d1"></div>
+        <div class="drip d2"></div>
+        <div class="drip d3"></div>
+        <div class="cherry c1"></div>
+        <div class="cherry c2"></div>
+        <div class="cherry c3"></div>
+      </div>
+
+      <div class="plate"></div>
+    </div>
+
+    <div class="done" id="done">🎉 촛불이 꺼졌어요 🎉</div>
+
+  </div>
+
+<script>
+(() => {
+  // =====================================================================
+  // 핵심 설정값 (필요 시 수치를 직접 조정하세요)
+  // =====================================================================
+
+  // [1] BLOW_THRESHOLD : 촛불을 "확실히 끄는" 볼륨 임계값 (0 ~ 255 범위, RMS 기반)
+  //   - 값이 작을수록 작은 소리에도 촛불이 꺼집니다.
+  //   - 값이 크면 더 강하게 불어야만 꺼집니다.
+  //   - 일반적인 마이크 환경에서 60~100 사이를 권장합니다.
+  const BLOW_THRESHOLD = 75;
+
+  // [2] SHAKE_THRESHOLD : 촛불 불꽃이 "흔들리기 시작"하는 볼륨 임계값
+  //   - BLOW_THRESHOLD보다 낮게 잡습니다. (40~60 권장)
+  const SHAKE_THRESHOLD = 45;
+
+  // [3] BLOW_HOLD_MS : 임계값을 얼마나 지속해야 촛불이 꺼지는지 (ms)
+  //   - 짧으면 단발성 잡음에도 꺼지고, 길면 꾸준히 불어야 꺼집니다.
+  //   - 80~250ms 사이를 권장합니다.
+  const BLOW_HOLD_MS = 120;
+
+  // [4] FFT_SIZE : Web Audio AnalyserNode의 FFT 사이즈
+  //   - 분석 정확도/속도에 영향을 줍니다. 256, 512, 1024 등.
+  const FFT_SIZE = 1024;
+
+  // [5] SMOOTHING : AnalyserNode 시간상 스무딩 (0~1)
+  //   - 1에 가까울수록 부드럽지만 반응이 느려집니다.
+  const SMOOTHING = 0.3;
+
+  // =====================================================================
+  // DOM 참조
+  // =====================================================================
+  const startBtn  = document.getElementById('startBtn');
+  const guide     = document.getElementById('guide');
+  const guideSub  = document.getElementById('guideSub');
+  const candle    = document.getElementById('candle');
+  const doneMsg   = document.getElementById('done');
+  const meter     = document.getElementById('meter');
+  const meterFill = document.getElementById('meterFill');
+
+  // 상태 변수
+  let audioCtx = null;
+  let analyser = null;
+  let dataArray = null;
+  let micStream = null;
+  let blowStartedAt = 0;     // 임계값 초과가 시작된 시각
+  let isBlown = false;       // 촛불이 이미 꺼졌는지
+  let rafId = null;
+
+  // =====================================================================
+  // 시작 버튼 → 마이크 권한 요청
+  // =====================================================================
+  startBtn.addEventListener('click', async () => {
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          // 바람 소리(저주파)를 살리기 위해 자동 처리들을 끕니다.
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      });
+    } catch (err) {
+      guide.innerHTML = '😢 마이크 접근이 거부되었습니다.<br/><span class="sub">브라우저 설정에서 마이크 권한을 허용해주세요.</span>';
+      return;
+    }
+
+    startBtn.classList.add('hidden');
+    guide.innerHTML = '마이크에 <b>"후~"</b> 하고 바람을 불어보세요!<span class="sub">생일 축하해요 🎂</span>';
+    meter.style.display = 'block';
+
+    setupAudio(micStream);
+    loop();
+  });
+
+  // =====================================================================
+  // Web Audio API 셋업
+  // =====================================================================
+  function setupAudio(stream) {
+    const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioCtxClass();
+
+    const source = audioCtx.createMediaStreamSource(stream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = FFT_SIZE;
+    analyser.smoothingTimeConstant = SMOOTHING;
+
+    dataArray = new Uint8Array(analyser.fftSize);
+    source.connect(analyser);
+    // analyser는 destination에 연결하지 않습니다 (스피커 출력 방지).
+  }
+
+  // =====================================================================
+  // 메인 루프 - 매 프레임 볼륨을 측정해서 임계값과 비교
+  // =====================================================================
+  function loop() {
+    if (isBlown) return; // 이미 꺼졌으면 루프 종료
+
+    // [핵심 로직] 시간 영역 데이터(파형)에서 RMS(평균 진폭)를 계산
+    analyser.getByteTimeDomainData(dataArray);
+
+    // 각 샘플은 0~255 범위, 무음일 때 128에 가까움.
+    // 128을 기준으로 편차를 측정해 평균 제곱근(RMS)을 구합니다.
+    let sumSq = 0;
+    for (let i = 0; i < dataArray.length; i++) {
+      const v = dataArray[i] - 128; // -128 ~ 127
+      sumSq += v * v;
+    }
+    const rms = Math.sqrt(sumSq / dataArray.length); // 0 ~ 128 정도
+    // 시각화를 위해 0~255 스케일로 변환 (대략적)
+    const volume = rms * 2;
+
+    // 시각적 미터 업데이트
+    const pct = Math.min(100, (volume / BLOW_THRESHOLD) * 100);
+    meterFill.style.width = pct + '%';
+
+    // ----- 임계값 체크 -----
+    if (volume >= SHAKE_THRESHOLD && volume < BLOW_THRESHOLD) {
+      // 흔들림만 표현 (아직 꺼지지는 않음)
+      candle.classList.add('shaking');
+      blowStartedAt = 0; // BLOW 임계값 미달 시 누적 리셋
+    } else if (volume >= BLOW_THRESHOLD) {
+      candle.classList.add('shaking');
+      // 임계값을 처음 넘은 시각 기록
+      if (blowStartedAt === 0) blowStartedAt = performance.now();
+      // 일정 시간 이상 유지되면 촛불을 끔
+      if (performance.now() - blowStartedAt >= BLOW_HOLD_MS) {
+        blowOut();
+        return;
+      }
+    } else {
+      candle.classList.remove('shaking');
+      blowStartedAt = 0;
+    }
+
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // =====================================================================
+  // 촛불 끄기 - 애니메이션 트리거 + 완료 메시지
+  // =====================================================================
+  function blowOut() {
+    if (isBlown) return;
+    isBlown = true;
+
+    candle.classList.remove('shaking');
+    candle.classList.add('blown');
+
+    // 안내 문구 페이드 아웃
+    guide.style.opacity = '0';
+    meter.style.opacity = '0';
+
+    // 완료 메시지 표시 (불이 꺼지는 시간 이후)
+    setTimeout(() => {
+      doneMsg.classList.add('show');
+    }, 1400);
+
+    // 마이크 정리
+    cleanup();
+  }
+
+  function cleanup() {
+    if (rafId) cancelAnimationFrame(rafId);
+    if (micStream) {
+      micStream.getTracks().forEach(t => t.stop());
+    }
+    if (audioCtx && audioCtx.state !== 'closed') {
+      audioCtx.close();
+    }
+  }
+
+  // 페이지 종료 시 정리
+  window.addEventListener('beforeunload', cleanup);
+})();
+</script>
+
+</body>
+</html>
